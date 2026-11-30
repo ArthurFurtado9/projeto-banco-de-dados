@@ -8,7 +8,7 @@ Aplicação CLI simples em Python conectada ao PostgreSQL, onde toda a lógica d
 
 ```text
 ├── sql/
-│   ├── 01_init.sql       # Schema, constraints, triggers, functions, views e role app_reservas
+│   ├── 01_init.sql       # tabelas (Schema), regras de integridade (constraints), gatilhos (triggers), funções (functions), consultas salvas (views) e usuário de acesso (role app_reservas)
 │   ├── 02_seed.sql       # Dados iniciais e carga de 12.000 reservas com generate_series
 │   └── 03_consultas.sql  # 5 consultas analíticas e comparativo EXPLAIN ANALYZE com 2 índices
 ├── app.py                # Interface CLI em Python (psycopg, sem ORM)
