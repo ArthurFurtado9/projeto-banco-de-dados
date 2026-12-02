@@ -47,8 +47,8 @@ SELECT
     ) AS periodo,
     'Aula / Estudo #' || gs AS finalidade,
     CASE
-        WHEN gs % 10 = 0 THEN 'CANCELADA'::status_reserva_enum
         WHEN gs % 20 = 0 THEN 'ATIVA'::status_reserva_enum
+        WHEN gs % 10 = 0 THEN 'CANCELADA'::status_reserva_enum
         ELSE 'CONCLUIDA'::status_reserva_enum
     END AS status,
     TIMESTAMPTZ '2024-01-01 08:00:00' + (((gs - 1) / 16) * INTERVAL '1 day')
