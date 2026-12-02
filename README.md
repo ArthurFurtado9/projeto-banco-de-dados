@@ -1,5 +1,9 @@
 # Sistema de Reserva de Salas e Laboratórios
 
+**Integrantes:**
+- Arthur Bruno Venancio Furtado
+- Felipe Bernardo Moreira
+
 Aplicação CLI simples em Python conectada ao PostgreSQL, onde toda a lógica de negócio, validação de conflitos, auditoria e controle de acesso fica concentrada no banco de dados.
 
 ---
@@ -11,6 +15,7 @@ Aplicação CLI simples em Python conectada ao PostgreSQL, onde toda a lógica d
 │   ├── 01_init.sql       # tabelas (Schema), regras de integridade (constraints), gatilhos (triggers), funções (functions), consultas salvas (views) e usuário de acesso (role app_reservas)
 │   ├── 02_seed.sql       # Dados iniciais e carga de 12.000 reservas com generate_series
 │   └── 03_consultas.sql  # 5 consultas analíticas e comparativo EXPLAIN ANALYZE com 2 índices
+├── prints/               # Prints do EXPLAIN ANALYZE antes e depois dos índices
 ├── app.py                # Interface CLI em Python (psycopg, sem ORM)
 ├── requirements.txt      # Dependência Python
 ├── docker-compose.yml    # Container PostgreSQL opcional
@@ -120,6 +125,37 @@ A aplicação conecta usando a role restrita `app_reservas` e disponibiliza as 4
 2. Criar reserva (`criar_reserva`)
 3. Cancelar reserva (`cancelar_reserva`)
 4. Relatório de ocupação mensal (`mv_ocupacao_mensal` + `taxa_ocupacao`)
+
+---
+
+## Análise de Desempenho (`EXPLAIN ANALYZE`)
+
+Foram criados 2 índices sobre a tabela `reserva` (populada com 12.000 registros) e comparados os planos de execução com `EXPLAIN (ANALYZE, BUFFERS)` antes e depois:
+
+| Índice | Antes | Depois | Melhoria |
+| :--- | :--- | :--- | :--- |
+| `idx_reserva_usr_status` `(usuario_id, status)` | 156 buffers, 468 linhas descartadas, `0.318 ms` | 98 buffers, 0 linhas descartadas, `0.133 ms` | ~2,4x mais rápido |
+| `idx_reserva_inicio` `((lower(periodo)))` | `Seq Scan`, 149 buffers, 11.524 linhas descartadas, `1.507 ms` | `Bitmap Index Scan`, 10 buffers, 0 linhas descartadas, `0.218 ms` | ~6,9x mais rápido (~93% menos páginas lidas) |
+
+### Índice 1: Busca por usuário e status (`idx_reserva_usr_status`)
+
+Antes do índice composto, o PostgreSQL utilizava o índice parcial `sem_conflito` (que filtra apenas `status = 'ATIVA'`) e precisava descartar 468 linhas no filtro de `usuario_id = 2`. Com o índice `(usuario_id, status)`, foi direto nos 135 registros desejados, reduzindo os buffers lidos de 156 para 98 e o tempo de `0.318 ms` para `0.133 ms`.
+
+**Antes:**
+![Índice 1 - Antes](prints/indice1_antes.png)
+
+**Depois:**
+![Índice 1 - Depois](prints/indice1_depois.jpg)
+
+### Índice 2: Filtro por data de início (`idx_reserva_inicio`)
+
+Antes do índice de expressão em `lower(periodo)`, o banco executava um `Seq Scan` percorrendo todas as 12.000 reservas (descartando 11.524 linhas e lendo 149 buffers em `1.507 ms`). Após criar o índice, o plano mudou para `Bitmap Index Scan`, lendo apenas 10 buffers em `0.218 ms`.
+
+**Antes:**
+![Índice 2 - Antes](prints/indice2_antes.jpg)
+
+**Depois:**
+![Índice 2 - Depois](prints/indice2_depois.jpg)
 
 ---
 
