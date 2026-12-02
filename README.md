@@ -108,8 +108,6 @@ Execute os scripts da pasta `sql/` na ordem abaixo (via pgAdmin, DBeaver ou `psq
 2. `sql/02_seed.sql`
 3. `sql/03_consultas.sql` *(para rodar as 5 consultas analíticas e criar os 2 índices de desempenho)*
 
-*(Opcional: caso utilize Docker, execute `docker compose up -d` para subir o PostgreSQL na porta `5432`.)*
-
 ### 2. Aplicação Python
 
 ```bash
